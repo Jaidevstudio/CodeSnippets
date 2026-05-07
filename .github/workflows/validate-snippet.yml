@@ -1,0 +1,82 @@
+name: Validate Snippet
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'snippets/**'
+
+jobs:
+  validate-snippet:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check snippet format
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          WARNINGS=""
+          SNIPPET_COUNT=0
+
+          # Get list of changed files in this PR
+          CHANGED=$(curl -s \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github.v3+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pulls/$PR_NUMBER/files" \
+            | python3 -c "import sys,json; [print(f['filename']) for f in json.load(sys.stdin) if f['filename'].startswith('snippets/')]" 2>/dev/null)
+
+          for file in $CHANGED; do
+            [ ! -f "$file" ] && continue
+            SNIPPET_COUNT=$((SNIPPET_COUNT + 1))
+
+            # Check for required header comments
+            HEADER=$(head -10 "$file")
+
+            if ! echo "$HEADER" | grep -qi "title"; then
+              WARNINGS="$WARNINGS\n- **$file**: Missing Title header comment"
+            fi
+
+            if ! echo "$HEADER" | grep -qi "description"; then
+              WARNINGS="$WARNINGS\n- **$file**: Missing Description header comment"
+            fi
+
+            if ! echo "$HEADER" | grep -qi "author\|@"; then
+              WARNINGS="$WARNINGS\n- **$file**: Missing Author header comment"
+            fi
+
+            # Check file is not too large (max 200 lines for a snippet)
+            LINE_COUNT=$(wc -l < "$file")
+            if [ "$LINE_COUNT" -gt 200 ]; then
+              WARNINGS="$WARNINGS\n- **$file**: $LINE_COUNT lines -- snippets should be under 200 lines. Consider splitting."
+            fi
+
+            # Check filename is descriptive
+            BASENAME=$(basename "$file" | cut -d. -f1)
+            if [ ${#BASENAME} -lt 5 ]; then
+              WARNINGS="$WARNINGS\n- **$file**: Filename is too short. Use a descriptive name like \`debounce-function.js\`"
+            fi
+          done
+
+          if [ "$SNIPPET_COUNT" -eq 0 ]; then
+            echo "No snippets found in PR, skipping"
+            exit 0
+          fi
+
+          if [ -n "$WARNINGS" ]; then
+            COMMENT="## Snippet Review\n\nPlease address the following:\n$WARNINGS\n\nRefer to the [snippet template](https://github.com/Jaidevstudio/CodeSnippets#snippet-template) in the README.\n\n---\n*Automated review*"
+          else
+            COMMENT="## Snippet Review Passed\n\n$SNIPPET_COUNT snippet(s) look good. A maintainer will review the code quality.\n\nThanks for contributing, @$PR_AUTHOR!\n\n---\n*Automated review*"
+          fi
+
+          COMMENT_JSON=$(echo -e "$COMMENT" | jq -Rs .)
+          curl -s -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github.v3+json" \
+            -d "{\"body\": $COMMENT_JSON}" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/$PR_NUMBER/comments"

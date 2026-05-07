@@ -1,0 +1,86 @@
+<!-- 
+  Title: Glassmorphism Card
+  Description: A modern frosted glass card effect with CSS backdrop-filter
+  Author: @VasudevJaiswal
+  Tags: glassmorphism, card, modern, ui
+  Usage: Copy the HTML and CSS into your project
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glassmorphism Card</title>
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Colorful background to show the glass effect */
+            background: linear-gradient(135deg, #6d28d9, #2563eb, #0891b2);
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .glass-card {
+            /* The glass effect */
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+
+            /* Shape and spacing */
+            border-radius: 16px;
+            padding: 2.5rem;
+            width: 360px;
+
+            /* Subtle border for depth */
+            border: 1px solid rgba(255, 255, 255, 0.25);
+
+            /* Shadow for 3D effect */
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+
+            /* Text */
+            color: white;
+        }
+
+        .glass-card h2 {
+            margin: 0 0 0.75rem 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .glass-card p {
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .glass-card .btn {
+            display: inline-block;
+            margin-top: 1.5rem;
+            padding: 0.6rem 1.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+
+        .glass-card .btn:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+    </style>
+</head>
+<body>
+    <div class="glass-card">
+        <h2>Glassmorphism Card</h2>
+        <p>A modern frosted glass effect using CSS backdrop-filter. Works in all major browsers.</p>
+        <a href="#" class="btn">Learn More</a>
+    </div>
+</body>
+</html>
